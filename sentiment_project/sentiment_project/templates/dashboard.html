@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head row-between">
+  <div>
+    <h1>{{ 'Admin dashboard' if is_admin else 'My dashboard' }}</h1>
+    <p class="muted">{{ 'Sentiment and emotions from all users' if is_admin else 'Your review history, sentiment and emotion trends' }}</p>
+  </div>
+  <a class="btn" href="{{ url_for('predict') }}">+ New analysis</a>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-label">Total reviews</div><div class="stat-num" data-count="{{ total }}">0</div></div>
+  <div class="stat good"><div class="stat-label">Positive</div><div class="stat-num" data-count="{{ pos }}">0</div></div>
+  <div class="stat bad"><div class="stat-label">Negative</div><div class="stat-num" data-count="{{ neg }}">0</div></div>
+  <div class="stat emo">
+    <div class="stat-label">Top emotion</div>
+    <div class="stat-num top-emo">{% if top_emotion %}{{ EMOTIONS[top_emotion].emoji }} <span class="t-{{ top_emotion }}">{{ top_emotion|capitalize }}</span>{% else %}-{% endif %}</div>
+  </div>
+  <div class="stat"><div class="stat-label">Avg. sentiment confidence</div><div class="stat-num">{{ avg_conf }}%</div></div>
+  {% if is_admin %}<div class="stat"><div class="stat-label">Users</div><div class="stat-num" data-count="{{ users }}">0</div></div>{% endif %}
+</div>
+
+<div class="grid-charts">
+  <section class="card">
+    <h3>Sentiment split</h3>
+    <div class="chart-box"><canvas id="splitChart"></canvas></div>
+  </section>
+  <section class="card">
+    <h3>Emotion distribution</h3>
+    <div class="chart-box"><canvas id="emoChart"></canvas></div>
+  </section>
+</div>
+
+<section class="card">
+  <h3>Emotions over the last 7 days</h3>
+  <div class="chart-box tall"><canvas id="trendChart"></canvas></div>
+</section>
+
+<section class="card">
+  <div class="row-between wrap">
+    <h3>Reviews</h3>
+    <div class="filters">
+      <form class="inline filter-form" method="get">
+        <input name="q" value="{{ q }}" placeholder="Search reviews...">
+        <select name="sentiment" onchange="this.form.submit()">
+          <option value="all" {{ 'selected' if sentiment == 'all' }}>All sentiments</option>
+          <option value="positive" {{ 'selected' if sentiment == 'positive' }}>Positive</option>
+          <option value="negative" {{ 'selected' if sentiment == 'negative' }}>Negative</option>
+        </select>
+        <select name="emotion" onchange="this.form.submit()">
+          <option value="all" {{ 'selected' if emotion == 'all' }}>All emotions</option>
+          {% for e, v in EMOTIONS.items() %}
+          <option value="{{ e }}" {{ 'selected' if emotion == e }}>{{ v.emoji }} {{ e|capitalize }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-sm">Search</button>
+      </form>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('export', sentiment=sentiment, emotion=emotion, q=q) }}">Export CSV</a>
+      {% if not is_admin and total %}
+      <form class="inline confirm-form" method="post" action="{{ url_for('clear_history') }}" data-message="Delete your whole review history?">
+        <button class="btn btn-danger-ghost btn-sm">Clear history</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>User</th><th>Review</th><th>Sentiment</th><th>Emotion</th><th>Confidence</th><th>Date</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td>{{ r.username }}</td>
+          <td class="review-cell" title="{{ r.text }}">{{ r.text[:140] }}{{ '…' if r.text|length > 140 }}</td>
+          <td><span class="pill {{ r.sentiment }}">{{ r.sentiment }}</span></td>
+          <td>
+            {% if r.emotion in EMOTIONS %}<span class="pill e-{{ r.emotion }}">{{ EMOTIONS[r.emotion].emoji }} {{ r.emotion }}</span>
+            {% else %}<span class="muted">-</span>{% endif %}
+          </td>
+          <td class="nowrap">{{ r.emotion_conf if r.emotion in EMOTIONS else r.confidence }}%</td>
+          <td class="nowrap">{{ r.created[:16] }}</td>
+          <td>
+            <form class="inline confirm-form" method="post" action="{{ url_for('delete_review', rid=r.id) }}" data-message="Delete this review?">
+              <button class="icon-btn" title="Delete">&#128465;</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="empty">No reviews found. <a href="{{ url_for('predict') }}">Analyze your first review</a>.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if rows|length == 100 %}<p class="muted small-text">Showing the latest 100 reviews. Use Export CSV to get everything.</p>{% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const data = {{ chart|tojson }};
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  if (window.Chart) {
+    new Chart(document.getElementById("splitChart"), {
+      type: "doughnut",
+      data: { labels: ["Positive", "Negative"], datasets: [{ data: data.split, backgroundColor: ["#16a34a", "#ef4444"], borderWidth: 0 }] },
+      options: { maintainAspectRatio: false, cutout: "68%", plugins: { legend: { position: "bottom" } } }
+    });
+    new Chart(document.getElementById("emoChart"), {
+      type: "bar",
+      data: { labels: data.emotions.map(cap), datasets: [{ data: data.emo_split, backgroundColor: data.colors, borderRadius: 8 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: false } },
+                 scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } }
+    });
+    new Chart(document.getElementById("trendChart"), {
+      type: "bar",
+      data: { labels: data.days, datasets: data.emotions.map((e, i) => ({
+        label: cap(e), data: data.series[e], backgroundColor: data.colors[i], borderRadius: 4 })) },
+      options: { maintainAspectRatio: false, plugins: { legend: { position: "bottom" } },
+                 scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+  }
+</script>
+{% endblock %}

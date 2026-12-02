@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head row-between">
+  <div>
+    <h1>Admin panel</h1>
+    <p class="muted">Manage users and reviews</p>
+  </div>
+  <form class="inline confirm-form" method="post" action="{{ url_for('clear_all') }}" data-message="Delete ALL reviews from ALL users?">
+    <button class="btn btn-danger">Delete all reviews</button>
+  </form>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-label">Users</div><div class="stat-num" data-count="{{ users|length }}">0</div></div>
+  <div class="stat"><div class="stat-label">Total reviews</div><div class="stat-num" data-count="{{ total }}">0</div></div>
+</div>
+
+<section class="card">
+  <h3>Users</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Username</th><th>Role</th><th>Reviews</th><th>Positive</th><th>Negative</th><th></th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td>{{ u.id }}</td>
+          <td><span class="avatar sm">{{ u.username[0]|upper }}</span> {{ u.username }}</td>
+          <td><span class="pill {{ 'admin' if u.role == 'admin' else 'user' }}">{{ u.role }}</span></td>
+          <td>{{ u.n }}</td>
+          <td class="text-green">{{ u.pos }}</td>
+          <td class="text-red">{{ u.neg }}</td>
+          <td>
+            {% if u.role != 'admin' %}
+            <form class="inline confirm-form" method="post" action="{{ url_for('delete_user', uid=u.id) }}" data-message="Delete user '{{ u.username }}' and all their reviews?">
+              <button class="btn btn-danger-ghost btn-sm">Delete</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

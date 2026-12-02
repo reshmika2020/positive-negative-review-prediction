@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Analyze reviews</h1>
+  <p class="muted">Type a review, or upload a CSV file to analyze many at once.</p>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h3>Single review</h3>
+    <form method="post" id="analyzeForm">
+      <textarea name="review" id="review" rows="6" maxlength="2000" placeholder="Type or paste a review here..." required>{{ result.text if result else '' }}</textarea>
+      <div class="row-between">
+        <span class="muted small-text"><span id="count">0</span> / 2000</span>
+        <button class="btn" id="analyzeBtn">Analyze</button>
+      </div>
+    </form>
+    <div class="samples">
+      <span class="muted small-text">Try an example:</span>
+      <button type="button" class="chip pos" data-sample="This movie was amazing, great acting and a wonderful story">Positive example</button>
+      <button type="button" class="chip neg" data-sample="Terrible movie, boring plot and bad acting, a complete waste of time">Negative example</button>
+      <button type="button" class="chip" data-sample="The acting was good but the story was boring">Mixed example</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Upload a CSV</h3>
+    <p class="muted small-text">One column named <code>review</code> (or just put reviews in the first column). Up to 500 rows.</p>
+    <form method="post" action="{{ url_for('batch') }}" enctype="multipart/form-data" id="batchForm">
+      <label class="dropzone" id="dropzone">
+        <input type="file" name="file" accept=".csv" id="csvfile" required hidden>
+        <div class="drop-icon">&#8679;</div>
+        <strong id="dropText">Click to choose a CSV file</strong>
+        <span class="muted small-text">or drag and drop it here</span>
+      </label>
+      <button class="btn btn-block">Analyze file</button>
+    </form>
+  </section>
+</div>
+
+{% if result %}
+<div class="modal-backdrop open" id="resultModal">
+  <div class="modal">
+    <button class="modal-close" data-close aria-label="close">&times;</button>
+    <div class="result-emoji">{{ '😊' if result.label == 'positive' else '😞' }}</div>
+    <h2 class="result-label {{ result.label }}">{{ result.label|capitalize }} review</h2>
+    <div class="meter"><div class="meter-fill {{ result.label }}" data-width="{{ result.confidence }}"></div></div>
+    <p class="conf"><strong>{{ result.confidence }}%</strong> confidence</p>
+    <p class="quote">&ldquo;{{ result.text[:220] }}{{ '…' if result.text|length > 220 }}&rdquo;</p>
+    {% if result.words %}
+    <p class="muted small-text">Words that influenced this result</p>
+    <div class="chips">
+      {% for w in result.words %}<span class="chip {{ 'pos' if w.cls == 'positive' else 'neg' }}">{{ w.word }}</span>{% endfor %}
+    </div>
+    {% endif %}
+    <div class="modal-actions">
+      <button class="btn btn-ghost" data-close>Analyze another</button>
+      <a class="btn" href="{{ url_for('dashboard') }}">View dashboard</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

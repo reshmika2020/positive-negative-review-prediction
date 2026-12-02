@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Analyze reviews</h1>
+  <p class="muted">Detect the <strong>sentiment</strong> and the <strong>emotion</strong> (joy, love, sadness, anger, fear, surprise) of a review.</p>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h3>Single review</h3>
+    <form method="post" id="analyzeForm">
+      <textarea name="review" id="review" rows="6" maxlength="2000" placeholder="Type or paste a review here..." required>{{ result.text if result else '' }}</textarea>
+      <div class="row-between">
+        <span class="muted small-text"><span id="count">0</span> / 2000</span>
+        <button class="btn" id="analyzeBtn">Analyze</button>
+      </div>
+    </form>
+    <div class="samples">
+      <span class="muted small-text">Try an example:</span>
+      <button type="button" class="chip e-joy" data-sample="I am so happy with this phone, it made my whole day">😊 Joy</button>
+      <button type="button" class="chip e-love" data-sample="I absolutely love this movie, it touched my heart">❤️ Love</button>
+      <button type="button" class="chip e-sadness" data-sample="The ending made me cry, I feel so sad and lonely">😢 Sadness</button>
+      <button type="button" class="chip e-anger" data-sample="I am furious, the delivery was late and the staff were rude">😡 Anger</button>
+      <button type="button" class="chip e-fear" data-sample="I am terrified, the hotel room was creepy and I felt unsafe">😨 Fear</button>
+      <button type="button" class="chip e-surprise" data-sample="Wow, I did not expect that twist at the end, I am stunned">😮 Surprise</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Upload a CSV</h3>
+    <p class="muted small-text">One column named <code>review</code> (or just put reviews in the first column). Up to 500 rows. Sentiment and emotion are predicted for every row.</p>
+    <form method="post" action="{{ url_for('batch') }}" enctype="multipart/form-data" id="batchForm">
+      <label class="dropzone" id="dropzone">
+        <input type="file" name="file" accept=".csv" id="csvfile" required hidden>
+        <div class="drop-icon">&#8679;</div>
+        <strong id="dropText">Click to choose a CSV file</strong>
+        <span class="muted small-text">or drag and drop it here</span>
+      </label>
+      <button class="btn btn-block">Analyze file</button>
+    </form>
+  </section>
+</div>
+
+{% if result %}
+<div class="modal-backdrop open" id="resultModal">
+  <div class="modal wide">
+    <button class="modal-close" data-close aria-label="close">&times;</button>
+    <div class="result-emoji">{{ EMOTIONS[result.emotion].emoji }}</div>
+    <h2 class="result-label t-{{ result.emotion }}">{{ result.emotion|capitalize }}</h2>
+    <div class="result-tags">
+      <span class="pill {{ result.sentiment }}">{{ result.sentiment }} sentiment &middot; {{ result.sent_conf }}%</span>
+      <span class="pill e-{{ result.emotion }}">{{ result.emotion }} &middot; {{ result.emo_conf }}%</span>
+    </div>
+
+    <div class="bars">
+      {% for b in result.bars %}
+      <div class="bar-row {{ 'top' if loop.first }}">
+        <span class="bar-name">{{ EMOTIONS[b.emotion].emoji }} {{ b.emotion|capitalize }}</span>
+        <div class="meter"><div class="meter-fill bg-{{ b.emotion }}" data-width="{{ b.pct }}"></div></div>
+        <span class="bar-pct">{{ b.pct }}%</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <p class="quote">&ldquo;{{ result.text[:220] }}{{ '…' if result.text|length > 220 }}&rdquo;</p>
+    {% if result.words %}
+    <p class="muted small-text">Words that pointed to {{ result.emotion }}</p>
+    <div class="chips">
+      {% for w in result.words %}<span class="chip e-{{ result.emotion }}">{{ w }}</span>{% endfor %}
+    </div>
+    {% endif %}
+    <div class="modal-actions">
+      <button class="btn btn-ghost" data-close>Analyze another</button>
+      <a class="btn" href="{{ url_for('dashboard') }}">View dashboard</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

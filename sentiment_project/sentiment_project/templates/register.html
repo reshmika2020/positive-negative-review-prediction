@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block bodyclass %}auth-page{% endblock %}
+{% block mainclass %}auth-wrap{% endblock %}
+{% block content %}
+<section class="auth-hero">
+  <div class="logo big">S</div>
+  <h1>Join SentiScope</h1>
+  <p>Create a free account to analyze reviews, track results on your dashboard and export your data.</p>
+  <ul class="hero-list">
+    <li>Your own private review history</li>
+    <li>Sentiment and emotion charts</li>
+    <li>Export results to CSV</li>
+  </ul>
+</section>
+<section class="auth-card">
+  <h2>Create account</h2>
+  <p class="muted">It only takes a few seconds</p>
+  <form method="post">
+    <label>Username</label>
+    <input name="username" placeholder="At least 3 characters" required minlength="3" autofocus>
+    <label>Password</label>
+    <div class="pw">
+      <input name="password" id="pw" type="password" placeholder="At least 4 characters" required minlength="4">
+      <button type="button" class="pw-toggle" data-toggle="pw">Show</button>
+    </div>
+    <button class="btn btn-block">Register</button>
+  </form>
+  <p class="switch">Already registered? <a href="{{ url_for('login') }}">Login</a></p>
+</section>
+{% endblock %}

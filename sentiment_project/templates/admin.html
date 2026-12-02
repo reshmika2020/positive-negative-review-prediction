@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head row-between">
+  <div>
+    <h1>Admin panel</h1>
+    <p class="muted">Manage users, reviews and see the emotions across the whole system</p>
+  </div>
+  <form class="inline confirm-form" method="post" action="{{ url_for('clear_all') }}" data-message="Delete ALL reviews from ALL users?">
+    <button class="btn btn-danger">Delete all reviews</button>
+  </form>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-label">Users</div><div class="stat-num" data-count="{{ users|length }}">0</div></div>
+  <div class="stat"><div class="stat-label">Total reviews</div><div class="stat-num" data-count="{{ total }}">0</div></div>
+</div>
+
+<section class="card">
+  <h3>Emotions across all users</h3>
+  <div class="emo-tiles">
+    {% for e in chart.emotions %}
+    <div class="emo-tile e-{{ e }}">
+      <div class="emo-tile-emoji">{{ EMOTIONS[e].emoji }}</div>
+      <div class="emo-tile-num">{{ chart.counts[loop.index0] }}</div>
+      <div class="emo-tile-name">{{ e|capitalize }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="chart-box"><canvas id="adminEmoChart"></canvas></div>
+</section>
+
+<section class="card">
+  <h3>Users</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Username</th><th>Role</th><th>Reviews</th><th>Positive</th><th>Negative</th><th>Top emotion</th><th></th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td>{{ u.id }}</td>
+          <td><span class="avatar sm">{{ u.username[0]|upper }}</span> {{ u.username }}</td>
+          <td><span class="pill {{ 'admin' if u.role == 'admin' else 'user' }}">{{ u.role }}</span></td>
+          <td>{{ u.n }}</td>
+          <td class="text-green">{{ u.pos }}</td>
+          <td class="text-red">{{ u.neg }}</td>
+          <td>
+            {% set te = top_by_user.get(u.id) %}
+            {% if te %}<span class="pill e-{{ te }}">{{ EMOTIONS[te].emoji }} {{ te }}</span>{% else %}<span class="muted">-</span>{% endif %}
+          </td>
+          <td>
+            {% if u.role != 'admin' %}
+            <form class="inline confirm-form" method="post" action="{{ url_for('delete_user', uid=u.id) }}" data-message="Delete user '{{ u.username }}' and all their reviews?">
+              <button class="btn btn-danger-ghost btn-sm">Delete</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const adata = {{ chart|tojson }};
+  if (window.Chart) {
+    new Chart(document.getElementById("adminEmoChart"), {
+      type: "doughnut",
+      data: { labels: adata.emotions.map(s => s.charAt(0).toUpperCase() + s.slice(1)),
+              datasets: [{ data: adata.counts, backgroundColor: adata.colors, borderWidth: 0 }] },
+      options: { maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "right" } } }
+    });
+  }
+</script>
+{% endblock %}

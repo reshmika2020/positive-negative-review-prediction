@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SentiScope - Review Sentiment Analyzer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+  {% if session.user_id %}
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('predict') }}"><span class="logo">S</span> SentiScope</a>
+    <nav>
+      <a href="{{ url_for('predict') }}" class="{{ 'active' if request.endpoint in ('predict','batch') }}">Analyze</a>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">Dashboard</a>
+      {% if session.role == 'admin' %}
+      <a href="{{ url_for('admin') }}" class="{{ 'active' if request.endpoint == 'admin' }}">Admin</a>
+      {% endif %}
+    </nav>
+    <div class="userbox">
+      <span class="avatar">{{ session.username[0]|upper }}</span>
+      <span class="uname">{{ session.username }}{% if session.role == 'admin' %} <em class="badge">admin</em>{% endif %}</span>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('logout') }}">Logout</a>
+    </div>
+  </header>
+  {% endif %}
+
+  <main class="{% block mainclass %}container{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- toast popups from flash messages -->
+  <div class="toasts" id="toasts">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="toast {{ category }}" data-toast>
+        <span class="toast-icon">{{ {'success':'✓','error':'!','info':'i'}.get(category,'i') }}</span>
+        <span>{{ message }}</span>
+        <button class="toast-x" aria-label="close">&times;</button>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- confirm popup -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal small">
+      <div class="modal-icon warn">?</div>
+      <h3>Are you sure?</h3>
+      <p id="confirmText">This action cannot be undone.</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" data-close>Cancel</button>
+        <button class="btn btn-danger" id="confirmYes">Yes, continue</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
