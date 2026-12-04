@@ -1,50 +1,125 @@
-# SentiScope - Review Sentiment Analyzer (NLP Mini Project)
+# Positive/Negative Review Prediction
 
-Classifies reviews as **positive** or **negative**, with user login, a modern white/indigo UI, popups and an admin panel.
+A web application that analyzes a review and predicts whether its sentiment is **positive** or **negative**. It includes user registration and login, a review analysis page, and a dashboard that shows the results.
 
 ## Features
-- Login / register with password hashing, show/hide password
-- Analyze a review -> result popup with emoji, confidence meter and the words that influenced the result
-- Upload a CSV (up to 500 reviews) and analyze all at once (`data/sample_upload.csv` is included)
-- Dashboard: animated stats, sentiment split chart, last-7-days chart, search + filter, CSV export, delete review, clear history
-- Admin panel: user list with review counts, delete user, delete all reviews
-- Toast popups (success / error / info) and confirm popups before deleting
-- Example buttons (positive / negative / mixed) on the Analyze page
 
-## Folder structure
+- User registration and login
+- Sentiment analysis of any review text (positive / negative)
+- Dashboard to view analysis results
+- Model trained on the IMDB movie reviews dataset
+- Colab notebooks included for training the model
+
+## Screenshots
+
+### Register
+![Register](Register.png)
+
+### Login
+![Login](Login.png)
+
+### Dashboard
+![Dashboard](Dashboard.png)
+
+### Analyze Page
+![Analyze Page](Analyze%20Page.png)
+
+### Positive Prediction
+![Positive](Positive.png)
+
+### Negative Prediction
+![Negative](Negative.png)
+
+## Tech Stack
+
+- **Language:** Python
+- **Backend:** Flask
+- **Database:** SQLite
+- **Machine Learning / NLP:** scikit-learn, NLTK (text preprocessing)
+- **Frontend:** HTML, CSS (Flask templates)
+
+## Project Structure
+
 ```
-sentiment_project/
-├── app.py                  # Flask web app (login, analyze, dashboard)
-├── train_model.py          # trains and saves the model
-├── requirements.txt
-├── data/reviews.csv        # dataset (review, sentiment)
-├── model/sentiment_model.pkl   # trained TF-IDF + Logistic Regression
-├── templates/              # HTML pages
-├── static/style.css
-├── Sentiment_Colab.ipynb   # Colab notebook (small sample data)
-└── Sentiment_IMDB_Kaggle_Colab.ipynb   # Colab notebook for the Kaggle IMDB 50K dataset
+positive-negative-review-prediction/
+├── app.py                              # Flask web application
+├── train_model.py                      # Script to train the sentiment model
+├── requirements.txt                    # Python dependencies
+├── app.db                              # SQLite database (users and results)
+├── templates/                          # HTML pages
+├── static/                             # CSS, JS and images
+├── Sentiment_Colab.ipynb               # Colab notebook for training
+├── Sentiment_IMDB_Kaggle_Colab.ipynb   # Colab notebook using the Kaggle IMDB dataset
+├── Sentiment_IMDB_NoToken_Colab.ipynb  # Colab notebook (no Kaggle token needed)
+└── *.png                               # Screenshots used in this README
 ```
 
-## How to run
-1. Install Python 3.9+.
-2. In this folder run: `pip install -r requirements.txt`
-3. (Optional) retrain: `python train_model.py`
-4. Start the app: `python app.py`
-5. Open http://127.0.0.1:5000
-6. Login as admin (`admin` / `admin123`) or register a new user.
+## Installation and Setup
 
-## Roles
-- **User:** analyze reviews, see own history and charts.
-- **Admin:** sees all users' reviews and total user count.
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/reshmika2020/positive-negative-review-prediction.git
+   cd positive-negative-review-prediction
+   ```
 
-## Using a real dataset
-The included `data/reviews.csv` is a small sample (521 rows), so accuracy looks perfect.
-For real results, replace it with a bigger dataset (IMDB, Amazon, Flipkart reviews)
-keeping the two columns `review` and `sentiment` (positive/negative), then run `python train_model.py`.
+2. **Create and activate a virtual environment**
+   ```bash
+   python -m venv venv
 
-## Kaggle dataset
-IMDB Dataset of 50K Movie Reviews: https://www.kaggle.com/datasets/lakshmi25npathi/imdb-dataset-of-50k-movie-reviews
-Train it with `Sentiment_IMDB_Kaggle_Colab.ipynb`, then replace `model/sentiment_model.pkl` with the downloaded file.
-Or save its `IMDB Dataset.csv` as `data/reviews.csv` and run `python train_model.py`.
+   # Windows
+   venv\Scripts\activate
 
-No Kaggle token? Use `Sentiment_IMDB_NoToken_Colab.ipynb` (downloads the same IMDB 50K data from Hugging Face).
+   # macOS / Linux
+   source venv/bin/activate
+   ```
+
+3. **Install dependencies**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. **Train the model** (only if no trained model file is present)
+   ```bash
+   python train_model.py
+   ```
+
+5. **Run the application**
+   ```bash
+   python app.py
+   ```
+
+6. **Open in your browser**
+   ```
+   http://127.0.0.1:5000
+   ```
+
+## How to Use
+
+1. Register a new account.
+2. Log in with your username and password.
+3. Go to the **Analyze** page and type or paste a review.
+4. Click **Analyze** to see whether the review is positive or negative.
+5. Open the **Dashboard** to view your results.
+
+## Model Training
+
+The sentiment model is trained on the IMDB movie reviews dataset. Steps:
+
+1. Clean the text (lowercase, remove punctuation and stop words)
+2. Convert the text to numerical features (TF-IDF)
+3. Train a classifier to predict positive or negative sentiment
+4. Save the trained model for use in the web app
+
+You can also train the model online using the Colab notebooks in this repository.
+
+## Future Improvements
+
+- Add neutral sentiment and emotion prediction (joy, sadness, anger, etc.)
+- Support analysis of many reviews at once from a CSV file
+- Add charts of sentiment trends on the dashboard
+- Deploy the app online
+
+## Author
+
+**reshmika2020**
+GitHub: [@reshmika2020](https://github.com/reshmika2020)
